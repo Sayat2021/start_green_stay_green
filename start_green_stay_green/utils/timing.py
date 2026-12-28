@@ -148,6 +148,11 @@ class TimingReport:
         return sum(c.latency_s for c in self.api_calls)
 
     @property
+    def total_retries(self) -> int:
+        """Total retry attempts across all API calls."""
+        return sum(c.retries for c in self.api_calls)
+
+    @property
     def total_input_tokens(self) -> int:
         """Total input tokens across all API calls."""
         return sum(c.input_tokens for c in self.api_calls)
@@ -172,6 +177,7 @@ class TimingReport:
         return {
             "wall_clock_s": round(self.wall_clock_s, 4),
             "api_calls": len(self.api_calls),
+            "retries": self.total_retries,
             "api_seconds": round(self.api_seconds, 4),
             "steps": [
                 {
