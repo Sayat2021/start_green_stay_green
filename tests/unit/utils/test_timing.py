@@ -107,6 +107,7 @@ class TestTimingReport:
         payload = report.to_dict()
 
         assert payload["api_calls"] == 1
+        assert payload["retries"] == 0
         assert payload["tokens"] == {
             "input": 10,
             "output": 20,
@@ -117,6 +118,19 @@ class TestTimingReport:
         assert isinstance(steps, list)
         assert steps[0]["name"] == "ci"
         assert steps[0]["api_calls"] == 1
+
+    def test_report_sums_retries_across_calls(self, tmp_path: Path) -> None:
+        """The JSON report counts retry attempts separately from API calls."""
+        report = TimingReport()
+        report.record_api_call(APICallRecord(latency_s=1.0, retries=2))
+        report.record_api_call(APICallRecord(latency_s=1.5, retries=3))
+
+        out = tmp_path / "report.json"
+        report.write_json(out)
+        payload = json.loads(out.read_text(encoding="utf-8"))
+
+        assert payload["api_calls"] == 2
+        assert payload["retries"] == 5
 
     def test_write_json_round_trip(self, tmp_path: Path) -> None:
         report = TimingReport()
@@ -445,6 +459,7 @@ class TestToDictRoundingAndKeys:
         assert set(payload) == {
             "wall_clock_s",
             "api_calls",
+            "retries",
             "api_seconds",
             "steps",
             "tokens",
@@ -525,6 +540,7 @@ class TestWriteJsonFormatting:
         assert keys == [
             "api_calls",
             "api_seconds",
+            "retries",
             "steps",
             "tokens",
             "wall_clock_s",
